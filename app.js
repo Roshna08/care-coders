@@ -45,6 +45,7 @@
 
     return {
       setupDone: true,
+      nextSeq: 3,
       profile: {
         name: 'Cadence',
         age: '19',
@@ -73,6 +74,7 @@
       medicineLogs: [
         {
           id: 'sample-med-2',
+          seq: 2,
           kind: 'painkiller',
           name: 'Etoricoxib',
           dose: '1 tablet',
@@ -80,6 +82,7 @@
         },
         {
           id: 'sample-med-1',
+          seq: 1,
           kind: 'injection',
           name: 'Adalimumab',
           dose: '250 mg',
@@ -93,6 +96,7 @@
   function buildEmptyState() {
     return {
       setupDone: false,
+      nextSeq: 1,
       profile: {
         name: '',
         age: '',
@@ -118,7 +122,11 @@
       return sample;
     }
     try {
-      return JSON.parse(raw);
+      var parsed = JSON.parse(raw);
+      if (typeof parsed.nextSeq !== 'number') {
+        parsed.nextSeq = (parsed.medicineLogs ? parsed.medicineLogs.length : 0) + 1;
+      }
+      return parsed;
     } catch (err) {
       return buildEmptyState();
     }
@@ -223,9 +231,32 @@
       return null;
     }
     injections.sort(function (a, b) {
-      return (b.takenAt || '').localeCompare(a.takenAt || '');
+      var cmp = (b.takenAt || '').localeCompare(a.takenAt || '');
+      if (cmp !== 0) {
+        return cmp;
+      }
+      return (b.seq || 0) - (a.seq || 0);
     });
     return injections[0];
+  }
+
+  function getPainkillersSinceLastInjection(latestInj) {
+    var painkillers = state.medicineLogs.filter(function (log) {
+      return log.kind === 'painkiller';
+    });
+    if (!latestInj) {
+      return painkillers;
+    }
+    return painkillers.filter(function (log) {
+      var cmp = (log.takenAt || '').localeCompare(latestInj.takenAt || '');
+      if (cmp > 0) {
+        return true;
+      }
+      if (cmp === 0) {
+        return (log.seq || 0) > (latestInj.seq || 0);
+      }
+      return false;
+    });
   }
 
   function renderInjectionBox() {
@@ -279,13 +310,23 @@
 
     var medNamesLine = document.createElement('p');
     medNamesLine.textContent = 'Saved medicines: ' + (p.medicineNames || 'None');
-    var painkillerLogs = state.medicineLogs.filter(function (log) {
-      return log.kind === 'painkiller';
-    });
-    var countLine = document.createElement('p');
-    countLine.textContent = 'Painkillers recorded: ' + painkillerLogs.length;
     painkillerSummaryEl.appendChild(medNamesLine);
+
+    var latestInj = getLatestInjection();
+    var sinceList = getPainkillersSinceLastInjection(latestInj);
+    var count = sinceList.length;
+
+    var countLine = document.createElement('p');
+    countLine.textContent = count + (count === 1 ? ' painkiller since last injection' : ' painkillers since last injection');
     painkillerSummaryEl.appendChild(countLine);
+
+    if (count > 5) {
+      var warnBanner = document.createElement('div');
+      warnBanner.className = 'due-alert';
+      warnBanner.setAttribute('role', 'alert');
+      warnBanner.textContent = 'Warning: You have taken ' + count + ' painkillers since your last injection (max is 5).';
+      painkillerSummaryEl.appendChild(warnBanner);
+    }
 
     medicineListEl.innerHTML = '';
     if (state.medicineLogs.length === 0) {
@@ -305,7 +346,7 @@
       var nameSpan = document.createElement('span');
       nameSpan.textContent = log.name + ' (' + log.dose + ')';
       var kindSpan = document.createElement('span');
-      kindSpan.textContent = log.kind === 'injection' ? 'Injection' : 'Medicine';
+      kindSpan.textContent = log.kind === 'injection' ? 'Injection' : 'Painkiller';
       top.appendChild(nameSpan);
       top.appendChild(kindSpan);
 
@@ -599,9 +640,11 @@
 
     var freqDays = Number(state.profile.injectionFrequencyDays) || 30;
     var nextDueDate = addDays(takenAt.slice(0, 10), freqDays);
+    var seq = state.nextSeq++;
 
     state.medicineLogs.unshift({
       id: 'inj-' + Date.now(),
+      seq: seq,
       kind: 'injection',
       name: name,
       dose: dose,
@@ -626,8 +669,10 @@
       return;
     }
 
+    var seq = state.nextSeq++;
     state.medicineLogs.unshift({
       id: 'med-' + Date.now(),
+      seq: seq,
       kind: 'painkiller',
       name: name,
       dose: dose,
