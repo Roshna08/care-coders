@@ -1,13 +1,15 @@
 # TASKS.md: our plan
 
-This file travels between the two laptops through GitHub. The agent keeps it up to date.
-
 ## Handoff note
 
 - Done: nothing yet
-- Next: nothing yet
+- Next: Part 1
 - Known problem: none yet
 
 ## Parts
 
-The agent fills this in at step 3 (`/3-plan`). Each part lists the checks it should pass.
+- [ ] **Part 1: Main view with sample data and setup.** The app opens with an easy, warm, organized look, showing sample data (Cadence, glutes, shoulder, jumping, Adalimumab 250 mg monthly, Etoricoxib) and the one-time setup with no password (name, age, type of arthritis, injection dose and frequency, medicine names). Checks: none yet.
+- [ ] **Part 2: Pain diary and weekly summary.** Record pain level (1 to 10), time, body part, and activity that makes pain worse, and save. See entries, weekly pain chart, average pain, highest-pain days, and top trigger activities. Checks: 1.
+- [ ] **Part 3: Injection reminders and medicine tracking.** Record medicine name, prescribed dose, and time taken. See the next injection date, days left, and a red message when an injection is due. Checks: 2.
+- [ ] **Part 4: Painkiller count and red warning.** Count painkillers taken since the last injection, show the number, and show a red warning message when more than 5 painkillers are taken. Checks: 3.
+- [ ] **Part 5: Edge cases.** Empty box asks again without saving, pain level 0 saves and shows "Nice day", letters in a number box show an error, and 100 items show only the newest 20 on screen while keeping all saved. Checks: 4.
