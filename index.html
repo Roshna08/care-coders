@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>caresync</title>
-  <link rel="stylesheet" href="style.css?v=1">
+  <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
   <header class="app-header">
@@ -59,9 +59,54 @@
     </section>
 
     <div id="dashboard-section" hidden>
-      <section class="card profile-card" aria-labelledby="profile-heading">
-        <h2 id="profile-heading">Care profile</h2>
-        <dl id="profile-summary" class="summary-grid"></dl>
+      <section class="card diary-card" aria-labelledby="record-pain-heading">
+        <h2 id="record-pain-heading">Record pain</h2>
+        <p id="pain-message" class="status-message" role="status" hidden></p>
+        <form id="pain-form" novalidate>
+          <div class="field-row">
+            <div class="field">
+              <label for="pain-level">Pain level (1 to 10)</label>
+              <input id="pain-level" name="level" type="text" inputmode="numeric" placeholder="1 to 10">
+            </div>
+            <div class="field">
+              <label for="pain-time">Time</label>
+              <input id="pain-time" name="time" type="datetime-local">
+            </div>
+          </div>
+          <div class="field">
+            <label for="pain-part">Body part</label>
+            <input id="pain-part" name="bodyPart" type="text" placeholder="For example: glutes, shoulder">
+          </div>
+          <div class="field">
+            <label for="pain-activity">Activity that made pain worse</label>
+            <input id="pain-activity" name="activity" type="text" placeholder="For example: jumping">
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Save pain entry</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card summary-card" aria-labelledby="weekly-heading">
+        <h2 id="weekly-heading">Weekly pain summary</h2>
+        <div class="summary-grid">
+          <div class="summary-item">
+            <div class="stat-label">Weekly average pain</div>
+            <div id="weekly-avg" class="stat-value">-</div>
+          </div>
+          <div class="summary-item">
+            <div class="stat-label">Highest-pain days</div>
+            <div id="weekly-highest" class="stat-value stat-small">-</div>
+          </div>
+        </div>
+        <div class="info-box top-triggers-box">
+          <p class="stat-label">Activities that trigger the most pain</p>
+          <p id="weekly-triggers" class="trigger-text">No entries this week yet.</p>
+        </div>
+        <div class="chart-wrap">
+          <p class="stat-label">Last 7 days chart</p>
+          <div id="weekly-chart" class="weekly-chart" aria-label="Weekly pain chart"></div>
+        </div>
       </section>
 
       <section class="card reminder-card" aria-labelledby="injection-heading">
@@ -78,11 +123,16 @@
         <h2 id="diary-heading">Pain diary</h2>
         <ul id="pain-list" class="entry-list"></ul>
       </section>
+
+      <section class="card profile-card" aria-labelledby="profile-heading">
+        <h2 id="profile-heading">Care profile</h2>
+        <dl id="profile-summary" class="summary-grid"></dl>
+      </section>
     </div>
   </main>
 
-  <footer id="version">Part 1</footer>
+  <footer id="version">Part 2</footer>
 
-  <script src="app.js?v=1"></script>
+  <script src="app.js?v=2"></script>
 </body>
 </html>

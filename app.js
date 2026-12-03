@@ -9,9 +9,28 @@
     history.replaceState(null, '', location.pathname);
   }
 
+  function toDateInputValue(date) {
+    var year = date.getFullYear();
+    var month = String(date.getMonth() + 1).padStart(2, '0');
+    var day = String(date.getDate()).padStart(2, '0');
+    return year + '-' + month + '-' + day;
+  }
+
+  function toDateTimeInputValue(date) {
+    var hours = String(date.getHours()).padStart(2, '0');
+    var minutes = String(date.getMinutes()).padStart(2, '0');
+    return toDateInputValue(date) + 'T' + hours + ':' + minutes;
+  }
+
+  function addDays(dateStr, days) {
+    var parts = dateStr.split('-');
+    var date = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+    date.setDate(date.getDate() + days);
+    return toDateInputValue(date);
+  }
+
   function buildSampleState() {
-    var today = new Date();
-    var todayIso = toDateInputValue(today);
+    var todayIso = toDateInputValue(new Date());
     var nextDate = addDays(todayIso, 30);
 
     return {
@@ -27,18 +46,18 @@
       },
       painEntries: [
         {
-          id: 'sample-1',
-          level: 6,
-          bodyPart: 'glutes',
-          activity: 'jumping',
-          time: todayIso + 'T18:30'
-        },
-        {
           id: 'sample-2',
           level: 8,
           bodyPart: 'shoulder',
           activity: 'jumping',
           time: todayIso + 'T20:00'
+        },
+        {
+          id: 'sample-1',
+          level: 6,
+          bodyPart: 'glutes',
+          activity: 'jumping',
+          time: todayIso + 'T18:30'
         }
       ],
       medicineLogs: [
@@ -78,20 +97,6 @@
     };
   }
 
-  function toDateInputValue(date) {
-    var year = date.getFullYear();
-    var month = String(date.getMonth() + 1).padStart(2, '0');
-    var day = String(date.getDate()).padStart(2, '0');
-    return year + '-' + month + '-' + day;
-  }
-
-  function addDays(dateStr, days) {
-    var parts = dateStr.split('-');
-    var date = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-    date.setDate(date.getDate() + days);
-    return toDateInputValue(date);
-  }
-
   function loadState() {
     if (didReset) {
       return buildEmptyState();
@@ -128,10 +133,22 @@
   var painkillerSummaryEl = document.getElementById('painkiller-summary');
   var painListEl = document.getElementById('pain-list');
 
-  function showSetupMessage(text, isError) {
-    setupMessage.textContent = text;
-    setupMessage.className = 'status-message ' + (isError ? 'status-error' : 'status-good');
-    setupMessage.hidden = false;
+  var painForm = document.getElementById('pain-form');
+  var painMessage = document.getElementById('pain-message');
+  var painLevelInput = document.getElementById('pain-level');
+  var painTimeInput = document.getElementById('pain-time');
+  var painPartInput = document.getElementById('pain-part');
+  var painActivityInput = document.getElementById('pain-activity');
+
+  var weeklyAvgEl = document.getElementById('weekly-avg');
+  var weeklyHighestEl = document.getElementById('weekly-highest');
+  var weeklyTriggersEl = document.getElementById('weekly-triggers');
+  var weeklyChartEl = document.getElementById('weekly-chart');
+
+  function showMessage(el, text, isError) {
+    el.textContent = text;
+    el.className = 'status-message ' + (isError ? 'status-error' : 'status-good');
+    el.hidden = false;
   }
 
   function fillSetupForm() {
@@ -157,9 +174,164 @@
     container.appendChild(wrapper);
   }
 
+  function formatNumber(num) {
+    return Number.isInteger(num) ? String(num) : String(Number(num.toFixed(1)));
+  }
+
+  function getLast7Days() {
+    var days = [];
+    var today = new Date();
+    var dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    for (var i = 6; i >= 0; i--) {
+      var d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
+      days.push({
+        iso: toDateInputValue(d),
+        shortName: dayNames[d.getDay()]
+      });
+    }
+    return days;
+  }
+
+  function renderWeeklySummary() {
+    var days = getLast7Days();
+    var dayMap = {};
+    days.forEach(function (d) {
+      dayMap[d.iso] = [];
+    });
+
+    var weekEntries = state.painEntries.filter(function (entry) {
+      var datePart = (entry.time || '').slice(0, 10);
+      if (dayMap[datePart]) {
+        dayMap[datePart].push(entry);
+        return true;
+      }
+      return false;
+    });
+
+    if (weekEntries.length === 0) {
+      weeklyAvgEl.textContent = '-';
+      weeklyHighestEl.textContent = 'No entries yet';
+      weeklyTriggersEl.textContent = 'No entries this week yet.';
+    } else {
+      var total = weekEntries.reduce(function (sum, entry) {
+        return sum + entry.level;
+      }, 0);
+      var avg = total / weekEntries.length;
+      weeklyAvgEl.textContent = formatNumber(avg);
+
+      var maxDayPain = -1;
+      var dayTotals = days.map(function (d) {
+        var list = dayMap[d.iso];
+        if (list.length === 0) {
+          return { iso: d.iso, shortName: d.shortName, avg: null, max: null };
+        }
+        var sum = 0;
+        var max = -1;
+        list.forEach(function (item) {
+          sum += item.level;
+          if (item.level > max) {
+            max = item.level;
+          }
+        });
+        if (max > maxDayPain) {
+          maxDayPain = max;
+        }
+        return { iso: d.iso, shortName: d.shortName, avg: sum / list.length, max: max };
+      });
+
+      var highestDays = dayTotals
+        .filter(function (d) {
+          return d.max === maxDayPain;
+        })
+        .map(function (d) {
+          return d.shortName + ' (' + d.iso.slice(5) + '): ' + d.max;
+        });
+      weeklyHighestEl.textContent = highestDays.join(', ');
+
+      var activityMap = {};
+      weekEntries.forEach(function (entry) {
+        var label = (entry.activity || '').trim();
+        if (!label) {
+          return;
+        }
+        var key = label.toLowerCase();
+        if (!activityMap[key]) {
+          activityMap[key] = { name: label, count: 0, totalPain: 0 };
+        }
+        activityMap[key].count += 1;
+        activityMap[key].totalPain += entry.level;
+      });
+
+      var triggers = Object.keys(activityMap)
+        .map(function (key) {
+          var item = activityMap[key];
+          return {
+            name: item.name,
+            count: item.count,
+            avg: item.totalPain / item.count
+          };
+        })
+        .sort(function (a, b) {
+          if (b.count !== a.count) {
+            return b.count - a.count;
+          }
+          return b.avg - a.avg;
+        })
+        .slice(0, 3)
+        .map(function (item) {
+          return item.name + ' (' + item.count + 'x, avg ' + formatNumber(item.avg) + ')';
+        });
+
+      weeklyTriggersEl.textContent = triggers.length > 0 ? triggers.join(', ') : 'None recorded';
+    }
+
+    weeklyChartEl.innerHTML = '';
+    days.forEach(function (d) {
+      var list = dayMap[d.iso];
+      var dayAvg = null;
+      if (list.length > 0) {
+        var sum = list.reduce(function (acc, item) {
+          return acc + item.level;
+        }, 0);
+        dayAvg = sum / list.length;
+      }
+
+      var col = document.createElement('div');
+      col.className = 'chart-col';
+
+      var val = document.createElement('div');
+      val.className = 'chart-val';
+      val.textContent = dayAvg === null ? '-' : formatNumber(dayAvg);
+
+      var track = document.createElement('div');
+      track.className = 'chart-track';
+
+      var bar = document.createElement('div');
+      bar.className = 'chart-bar' + (dayAvg !== null && dayAvg >= 7 ? ' chart-bar-high' : '');
+      var pct = dayAvg === null ? 0 : Math.max(8, Math.round((dayAvg / 10) * 100));
+      bar.style.height = (dayAvg === null ? 0 : pct) + '%';
+      track.appendChild(bar);
+
+      var dayLabel = document.createElement('div');
+      dayLabel.className = 'chart-day';
+      dayLabel.textContent = d.shortName;
+
+      col.appendChild(val);
+      col.appendChild(track);
+      col.appendChild(dayLabel);
+      weeklyChartEl.appendChild(col);
+    });
+  }
+
   function renderDashboard() {
     var p = state.profile;
     greetingEl.textContent = p.name ? 'Welcome, ' + p.name : 'Arthritis care diary';
+
+    if (!painTimeInput.value) {
+      painTimeInput.value = toDateTimeInputValue(new Date());
+    }
+
+    renderWeeklySummary();
 
     profileSummaryEl.innerHTML = '';
     addSummaryItem(profileSummaryEl, 'Name', p.name);
@@ -169,7 +341,6 @@
 
     injectionSummaryEl.innerHTML = '';
     var injLine = document.createElement('p');
-    injLine.innerHTML = '';
     injLine.textContent = 'Injection: ' + (p.injectionName || 'Not set') + ' (' + (p.injectionDose || 'No dose') + ')';
     var freqLine = document.createElement('p');
     freqLine.textContent = 'Frequency: every ' + (p.injectionFrequencyDays || '-') + ' days';
@@ -218,7 +389,7 @@
 
         var meta = document.createElement('div');
         meta.className = 'entry-meta';
-        meta.textContent = 'Activity: ' + entry.activity + ' | Time: ' + entry.time.replace('T', ' ');
+        meta.textContent = 'Activity: ' + entry.activity + ' | Time: ' + (entry.time || '').replace('T', ' ');
 
         li.appendChild(top);
         li.appendChild(meta);
@@ -264,13 +435,13 @@
     var medicineNames = document.getElementById('setup-meds').value.trim();
 
     if (!name || !age || !arthritisType || !injectionName || !injectionDose || !freqRaw || !medicineNames) {
-      showSetupMessage('Please fill in all setup boxes.', true);
+      showMessage(setupMessage, 'Please fill in all setup boxes.', true);
       return;
     }
 
     var freqNum = Number(freqRaw);
     if (!Number.isFinite(freqNum) || freqNum <= 0) {
-      showSetupMessage('Please enter a valid number of days between injections.', true);
+      showMessage(setupMessage, 'Please enter a valid number of days between injections.', true);
       return;
     }
 
@@ -287,6 +458,42 @@
     saveState();
     editingSetup = false;
     render();
+  });
+
+  painForm.addEventListener('submit', function (event) {
+    event.preventDefault();
+    var levelRaw = painLevelInput.value.trim();
+    var time = painTimeInput.value.trim();
+    var bodyPart = painPartInput.value.trim();
+    var activity = painActivityInput.value.trim();
+
+    if (!levelRaw || !time || !bodyPart || !activity) {
+      showMessage(painMessage, 'Please fill in pain level, time, body part, and activity.', true);
+      return;
+    }
+
+    var level = Number(levelRaw);
+    if (!Number.isFinite(level) || level < 1 || level > 10) {
+      showMessage(painMessage, 'Please enter a pain level from 1 to 10.', true);
+      return;
+    }
+
+    state.painEntries.unshift({
+      id: 'pain-' + Date.now(),
+      level: level,
+      bodyPart: bodyPart,
+      activity: activity,
+      time: time
+    });
+    saveState();
+
+    painLevelInput.value = '';
+    painPartInput.value = '';
+    painActivityInput.value = '';
+    painTimeInput.value = toDateTimeInputValue(new Date());
+
+    showMessage(painMessage, 'Pain entry saved.', false);
+    renderDashboard();
   });
 
   render();
