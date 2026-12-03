@@ -22,11 +22,21 @@
     return toDateInputValue(date) + 'T' + hours + ':' + minutes;
   }
 
-  function addDays(dateStr, days) {
+  function parseLocalDate(dateStr) {
     var parts = dateStr.split('-');
-    var date = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+    return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+  }
+
+  function addDays(dateStr, days) {
+    var date = parseLocalDate(dateStr);
     date.setDate(date.getDate() + days);
     return toDateInputValue(date);
+  }
+
+  function diffDays(fromDateStr, toDateStr) {
+    var fromDate = parseLocalDate(fromDateStr);
+    var toDate = parseLocalDate(toDateStr);
+    return Math.round((toDate - fromDate) / 86400000);
   }
 
   function buildSampleState() {
@@ -62,19 +72,19 @@
       ],
       medicineLogs: [
         {
+          id: 'sample-med-2',
+          kind: 'painkiller',
+          name: 'Etoricoxib',
+          dose: '1 tablet',
+          takenAt: todayIso + 'T19:00'
+        },
+        {
           id: 'sample-med-1',
           kind: 'injection',
           name: 'Adalimumab',
           dose: '250 mg',
           takenAt: todayIso + 'T09:00',
           nextDueDate: nextDate
-        },
-        {
-          id: 'sample-med-2',
-          kind: 'painkiller',
-          name: 'Etoricoxib',
-          dose: '1 tablet',
-          takenAt: todayIso + 'T19:00'
         }
       ]
     };
@@ -131,7 +141,20 @@
   var profileSummaryEl = document.getElementById('profile-summary');
   var injectionSummaryEl = document.getElementById('injection-summary');
   var painkillerSummaryEl = document.getElementById('painkiller-summary');
+  var medicineListEl = document.getElementById('medicine-list');
   var painListEl = document.getElementById('pain-list');
+
+  var injectionForm = document.getElementById('injection-form');
+  var injectionMessage = document.getElementById('injection-message');
+  var injNameInput = document.getElementById('inj-name');
+  var injDoseInput = document.getElementById('inj-dose');
+  var injTimeInput = document.getElementById('inj-time');
+
+  var medForm = document.getElementById('med-form');
+  var medMessage = document.getElementById('med-message');
+  var medNameInput = document.getElementById('med-name');
+  var medDoseInput = document.getElementById('med-dose');
+  var medTimeInput = document.getElementById('med-time');
 
   var painForm = document.getElementById('pain-form');
   var painMessage = document.getElementById('pain-message');
@@ -190,6 +213,114 @@
       });
     }
     return days;
+  }
+
+  function getLatestInjection() {
+    var injections = state.medicineLogs.filter(function (log) {
+      return log.kind === 'injection';
+    });
+    if (injections.length === 0) {
+      return null;
+    }
+    injections.sort(function (a, b) {
+      return (b.takenAt || '').localeCompare(a.takenAt || '');
+    });
+    return injections[0];
+  }
+
+  function renderInjectionBox() {
+    var p = state.profile;
+    injectionSummaryEl.innerHTML = '';
+
+    var injLine = document.createElement('p');
+    injLine.textContent = 'Injection: ' + (p.injectionName || 'Not set') + ' (' + (p.injectionDose || 'No dose') + ')';
+    var freqLine = document.createElement('p');
+    freqLine.textContent = 'Schedule: every ' + (p.injectionFrequencyDays || '-') + ' days';
+    injectionSummaryEl.appendChild(injLine);
+    injectionSummaryEl.appendChild(freqLine);
+
+    var latestInj = getLatestInjection();
+    if (!latestInj || !latestInj.nextDueDate) {
+      var emptyMsg = document.createElement('p');
+      emptyMsg.textContent = 'No injection recorded yet. Save an injection below to see the next due date.';
+      injectionSummaryEl.appendChild(emptyMsg);
+      return;
+    }
+
+    var lastTakenLine = document.createElement('p');
+    lastTakenLine.textContent = 'Last taken: ' + (latestInj.takenAt || '').replace('T', ' ');
+    var nextLine = document.createElement('p');
+    nextLine.textContent = 'Next injection date: ' + latestInj.nextDueDate;
+    injectionSummaryEl.appendChild(lastTakenLine);
+    injectionSummaryEl.appendChild(nextLine);
+
+    var todayIso = toDateInputValue(new Date());
+    var daysLeft = diffDays(todayIso, latestInj.nextDueDate);
+
+    var statusBanner = document.createElement('div');
+    if (daysLeft <= 0) {
+      statusBanner.className = 'due-alert';
+      if (daysLeft === 0) {
+        statusBanner.textContent = 'Injection due today! 0 days left.';
+      } else {
+        var overdueDays = Math.abs(daysLeft);
+        statusBanner.textContent = 'Injection is due! Overdue by ' + overdueDays + (overdueDays === 1 ? ' day.' : ' days.');
+      }
+    } else {
+      statusBanner.className = 'due-ok';
+      statusBanner.textContent = daysLeft + (daysLeft === 1 ? ' day left' : ' days left');
+    }
+    injectionSummaryEl.appendChild(statusBanner);
+  }
+
+  function renderMedicineSection() {
+    var p = state.profile;
+    painkillerSummaryEl.innerHTML = '';
+
+    var medNamesLine = document.createElement('p');
+    medNamesLine.textContent = 'Saved medicines: ' + (p.medicineNames || 'None');
+    var painkillerLogs = state.medicineLogs.filter(function (log) {
+      return log.kind === 'painkiller';
+    });
+    var countLine = document.createElement('p');
+    countLine.textContent = 'Painkillers recorded: ' + painkillerLogs.length;
+    painkillerSummaryEl.appendChild(medNamesLine);
+    painkillerSummaryEl.appendChild(countLine);
+
+    medicineListEl.innerHTML = '';
+    if (state.medicineLogs.length === 0) {
+      var emptyMed = document.createElement('li');
+      emptyMed.className = 'entry-item';
+      emptyMed.textContent = 'No medicine records yet.';
+      medicineListEl.appendChild(emptyMed);
+      return;
+    }
+
+    state.medicineLogs.forEach(function (log) {
+      var li = document.createElement('li');
+      li.className = 'entry-item';
+
+      var top = document.createElement('div');
+      top.className = 'entry-top';
+      var nameSpan = document.createElement('span');
+      nameSpan.textContent = log.name + ' (' + log.dose + ')';
+      var kindSpan = document.createElement('span');
+      kindSpan.textContent = log.kind === 'injection' ? 'Injection' : 'Medicine';
+      top.appendChild(nameSpan);
+      top.appendChild(kindSpan);
+
+      var meta = document.createElement('div');
+      meta.className = 'entry-meta';
+      var metaText = 'Taken: ' + (log.takenAt || '').replace('T', ' ');
+      if (log.nextDueDate) {
+        metaText += ' | Next due: ' + log.nextDueDate;
+      }
+      meta.textContent = metaText;
+
+      li.appendChild(top);
+      li.appendChild(meta);
+      medicineListEl.appendChild(li);
+    });
   }
 
   function renderWeeklySummary() {
@@ -327,10 +458,28 @@
     var p = state.profile;
     greetingEl.textContent = p.name ? 'Welcome, ' + p.name : 'Arthritis care diary';
 
+    var nowStr = toDateTimeInputValue(new Date());
     if (!painTimeInput.value) {
-      painTimeInput.value = toDateTimeInputValue(new Date());
+      painTimeInput.value = nowStr;
+    }
+    if (!injTimeInput.value) {
+      injTimeInput.value = nowStr;
+    }
+    if (!medTimeInput.value) {
+      medTimeInput.value = nowStr;
+    }
+    if (!injNameInput.value && p.injectionName) {
+      injNameInput.value = p.injectionName;
+    }
+    if (!injDoseInput.value && p.injectionDose) {
+      injDoseInput.value = p.injectionDose;
+    }
+    if (!medNameInput.value && p.medicineNames) {
+      medNameInput.value = p.medicineNames;
     }
 
+    renderInjectionBox();
+    renderMedicineSection();
     renderWeeklySummary();
 
     profileSummaryEl.innerHTML = '';
@@ -338,34 +487,6 @@
     addSummaryItem(profileSummaryEl, 'Age', p.age);
     addSummaryItem(profileSummaryEl, 'Type of arthritis', p.arthritisType);
     addSummaryItem(profileSummaryEl, 'Painkiller / medicines', p.medicineNames);
-
-    injectionSummaryEl.innerHTML = '';
-    var injLine = document.createElement('p');
-    injLine.textContent = 'Injection: ' + (p.injectionName || 'Not set') + ' (' + (p.injectionDose || 'No dose') + ')';
-    var freqLine = document.createElement('p');
-    freqLine.textContent = 'Frequency: every ' + (p.injectionFrequencyDays || '-') + ' days';
-    injectionSummaryEl.appendChild(injLine);
-    injectionSummaryEl.appendChild(freqLine);
-
-    var latestInj = state.medicineLogs.find(function (log) {
-      return log.kind === 'injection';
-    });
-    if (latestInj && latestInj.nextDueDate) {
-      var nextLine = document.createElement('p');
-      nextLine.textContent = 'Next due date: ' + latestInj.nextDueDate;
-      injectionSummaryEl.appendChild(nextLine);
-    }
-
-    painkillerSummaryEl.innerHTML = '';
-    var medNamesLine = document.createElement('p');
-    medNamesLine.textContent = 'Saved medicines: ' + (p.medicineNames || 'None');
-    var painkillerLogs = state.medicineLogs.filter(function (log) {
-      return log.kind === 'painkiller';
-    });
-    var countLine = document.createElement('p');
-    countLine.textContent = 'Painkillers recorded: ' + painkillerLogs.length;
-    painkillerSummaryEl.appendChild(medNamesLine);
-    painkillerSummaryEl.appendChild(countLine);
 
     painListEl.innerHTML = '';
     if (state.painEntries.length === 0) {
@@ -456,8 +577,68 @@
       medicineNames: medicineNames
     };
     saveState();
+
+    injNameInput.value = injectionName;
+    injDoseInput.value = injectionDose;
+    medNameInput.value = medicineNames;
+
     editingSetup = false;
     render();
+  });
+
+  injectionForm.addEventListener('submit', function (event) {
+    event.preventDefault();
+    var name = injNameInput.value.trim();
+    var dose = injDoseInput.value.trim();
+    var takenAt = injTimeInput.value.trim();
+
+    if (!name || !dose || !takenAt) {
+      showMessage(injectionMessage, 'Please fill in injection name, dose, and time taken.', true);
+      return;
+    }
+
+    var freqDays = Number(state.profile.injectionFrequencyDays) || 30;
+    var nextDueDate = addDays(takenAt.slice(0, 10), freqDays);
+
+    state.medicineLogs.unshift({
+      id: 'inj-' + Date.now(),
+      kind: 'injection',
+      name: name,
+      dose: dose,
+      takenAt: takenAt,
+      nextDueDate: nextDueDate
+    });
+    saveState();
+
+    injTimeInput.value = toDateTimeInputValue(new Date());
+    showMessage(injectionMessage, 'Injection saved. Next due date: ' + nextDueDate + '.', false);
+    renderDashboard();
+  });
+
+  medForm.addEventListener('submit', function (event) {
+    event.preventDefault();
+    var name = medNameInput.value.trim();
+    var dose = medDoseInput.value.trim();
+    var takenAt = medTimeInput.value.trim();
+
+    if (!name || !dose || !takenAt) {
+      showMessage(medMessage, 'Please fill in medicine name, dose, and time taken.', true);
+      return;
+    }
+
+    state.medicineLogs.unshift({
+      id: 'med-' + Date.now(),
+      kind: 'painkiller',
+      name: name,
+      dose: dose,
+      takenAt: takenAt
+    });
+    saveState();
+
+    medDoseInput.value = '';
+    medTimeInput.value = toDateTimeInputValue(new Date());
+    showMessage(medMessage, 'Medicine saved.', false);
+    renderDashboard();
   });
 
   painForm.addEventListener('submit', function (event) {

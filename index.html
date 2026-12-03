@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>caresync</title>
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
   <header class="app-header">
@@ -59,6 +59,57 @@
     </section>
 
     <div id="dashboard-section" hidden>
+      <section class="card reminder-card" aria-labelledby="injection-heading">
+        <h2 id="injection-heading">Injection reminder</h2>
+        <div id="injection-summary" class="info-box"></div>
+        <p id="injection-message" class="status-message" role="status" hidden></p>
+        <form id="injection-form" class="sub-form" novalidate>
+          <div class="field-row">
+            <div class="field">
+              <label for="inj-name">Injection name</label>
+              <input id="inj-name" name="injectionName" type="text" placeholder="For example: Adalimumab">
+            </div>
+            <div class="field">
+              <label for="inj-dose">Prescribed dose</label>
+              <input id="inj-dose" name="injectionDose" type="text" placeholder="For example: 250 mg">
+            </div>
+          </div>
+          <div class="field">
+            <label for="inj-time">Time taken</label>
+            <input id="inj-time" name="injectionTime" type="datetime-local">
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Save injection</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card medicine-card" aria-labelledby="painkiller-heading">
+        <h2 id="painkiller-heading">Painkillers and medicine</h2>
+        <div id="painkiller-summary" class="info-box"></div>
+        <p id="med-message" class="status-message" role="status" hidden></p>
+        <form id="med-form" class="sub-form" novalidate>
+          <div class="field-row">
+            <div class="field">
+              <label for="med-name">Medicine name</label>
+              <input id="med-name" name="medicineName" type="text" placeholder="For example: Etoricoxib">
+            </div>
+            <div class="field">
+              <label for="med-dose">Prescribed dose</label>
+              <input id="med-dose" name="medicineDose" type="text" placeholder="For example: 1 tablet">
+            </div>
+          </div>
+          <div class="field">
+            <label for="med-time">Time taken</label>
+            <input id="med-time" name="medicineTime" type="datetime-local">
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Save medicine</button>
+          </div>
+        </form>
+        <ul id="medicine-list" class="entry-list"></ul>
+      </section>
+
       <section class="card diary-card" aria-labelledby="record-pain-heading">
         <h2 id="record-pain-heading">Record pain</h2>
         <p id="pain-message" class="status-message" role="status" hidden></p>
@@ -109,16 +160,6 @@
         </div>
       </section>
 
-      <section class="card reminder-card" aria-labelledby="injection-heading">
-        <h2 id="injection-heading">Injection reminder</h2>
-        <div id="injection-summary" class="info-box"></div>
-      </section>
-
-      <section class="card medicine-card" aria-labelledby="painkiller-heading">
-        <h2 id="painkiller-heading">Painkillers and medicine</h2>
-        <div id="painkiller-summary" class="info-box"></div>
-      </section>
-
       <section class="card diary-card" aria-labelledby="diary-heading">
         <h2 id="diary-heading">Pain diary</h2>
         <ul id="pain-list" class="entry-list"></ul>
@@ -131,8 +172,8 @@
     </div>
   </main>
 
-  <footer id="version">Part 2</footer>
+  <footer id="version">Part 3</footer>
 
-  <script src="app.js?v=2"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>

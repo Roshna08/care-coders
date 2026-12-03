@@ -129,6 +129,12 @@ body {
   outline-offset: 1px;
 }
 
+.sub-form {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
 .form-actions {
   display: flex;
   flex-wrap: wrap;
@@ -167,7 +173,7 @@ body {
   border-radius: 10px;
   font-size: 0.92rem;
   font-weight: 600;
-  margin: 0 0 12px;
+  margin: 10px 0 0;
 }
 
 .status-error {
@@ -227,6 +233,25 @@ body {
 
 .info-box p {
   margin: 4px 0;
+}
+
+.due-alert {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-border);
+  color: var(--warn-text);
+  font-weight: 700;
+}
+
+.due-ok {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--good-bg);
+  color: var(--good-text);
+  font-weight: 700;
 }
 
 .top-triggers-box {
@@ -297,7 +322,7 @@ body {
 .entry-list {
   list-style: none;
   padding: 0;
-  margin: 0;
+  margin: 14px 0 0;
   display: flex;
   flex-direction: column;
   gap: 10px;
