@@ -3,27 +3,86 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Coming soon</title>
-  <style>
-    body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
-           font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f6f4ef; color: #1d1d1b; text-align: center; padding: 24px; box-sizing: border-box; }
-    h1 { font-size: 2rem; margin: 0 0 12px; }
-    p { margin: 4px 0; color: #55524a; }
-    footer { position: fixed; bottom: 12px; font-size: 0.85rem; color: #8a867c; }
-  </style>
+  <title>caresync</title>
+  <link rel="stylesheet" href="style.css?v=1">
 </head>
 <body>
-  <h1 id="title">Coming soon</h1>
-  <p>This app is being built spec-first.</p>
-  <p>Read the plan in SPEC.md on GitHub.</p>
-  <footer id="version">Not started</footer>
-  <script>
-    // Shows the repo name from the web address, so nobody needs to edit this file.
-    var name = (location.pathname.split('/').filter(Boolean)[0] || '').replace(/[-_]+/g, ' ');
-    if (name) {
-      document.getElementById('title').textContent = 'Coming soon: ' + name;
-      document.title = 'Coming soon: ' + name;
-    }
-  </script>
+  <header class="app-header">
+    <div class="header-inner">
+      <div>
+        <h1 class="app-title">caresync</h1>
+        <p id="greeting" class="app-subtitle">Arthritis care diary</p>
+      </div>
+      <button type="button" id="edit-setup-btn" class="btn btn-secondary">Edit setup</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="setup-section" class="card" hidden>
+      <h2>First-time setup</h2>
+      <p class="helper-text">Saved on this phone only. No login or password needed.</p>
+      <p id="setup-message" class="status-message" role="alert" hidden></p>
+      <form id="setup-form" novalidate>
+        <div class="field">
+          <label for="setup-name">Name</label>
+          <input id="setup-name" name="name" type="text" placeholder="For example: Cadence">
+        </div>
+        <div class="field">
+          <label for="setup-age">Age</label>
+          <input id="setup-age" name="age" type="text" inputmode="numeric" placeholder="For example: 19">
+        </div>
+        <div class="field">
+          <label for="setup-arthritis">Type of arthritis</label>
+          <input id="setup-arthritis" name="arthritisType" type="text" placeholder="For example: Arthritis">
+        </div>
+        <div class="field">
+          <label for="setup-inj-name">Injection name</label>
+          <input id="setup-inj-name" name="injectionName" type="text" placeholder="For example: Adalimumab">
+        </div>
+        <div class="field">
+          <label for="setup-inj-dose">Injection dose</label>
+          <input id="setup-inj-dose" name="injectionDose" type="text" placeholder="For example: 250 mg">
+        </div>
+        <div class="field">
+          <label for="setup-inj-days">Days between injections (30 for monthly)</label>
+          <input id="setup-inj-days" name="injectionFrequencyDays" type="text" inputmode="numeric" placeholder="For example: 30">
+        </div>
+        <div class="field">
+          <label for="setup-meds">Medicine and painkiller names</label>
+          <input id="setup-meds" name="medicineNames" type="text" placeholder="For example: Etoricoxib">
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Save setup</button>
+          <button type="button" id="cancel-setup-btn" class="btn btn-secondary" hidden>Cancel</button>
+        </div>
+      </form>
+    </section>
+
+    <div id="dashboard-section" hidden>
+      <section class="card profile-card" aria-labelledby="profile-heading">
+        <h2 id="profile-heading">Care profile</h2>
+        <dl id="profile-summary" class="summary-grid"></dl>
+      </section>
+
+      <section class="card reminder-card" aria-labelledby="injection-heading">
+        <h2 id="injection-heading">Injection reminder</h2>
+        <div id="injection-summary" class="info-box"></div>
+      </section>
+
+      <section class="card medicine-card" aria-labelledby="painkiller-heading">
+        <h2 id="painkiller-heading">Painkillers and medicine</h2>
+        <div id="painkiller-summary" class="info-box"></div>
+      </section>
+
+      <section class="card diary-card" aria-labelledby="diary-heading">
+        <h2 id="diary-heading">Pain diary</h2>
+        <ul id="pain-list" class="entry-list"></ul>
+      </section>
+    </div>
+  </main>
+
+  <footer id="version">Part 1</footer>
+
+  <script src="app.js?v=1"></script>
 </body>
 </html>

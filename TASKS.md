@@ -2,13 +2,13 @@
 
 ## Handoff note
 
-- Done: nothing yet
-- Next: Part 1
+- Done: Part 1
+- Next: Part 2
 - Known problem: none yet
 
 ## Parts
 
-- [ ] **Part 1: Main view with sample data and setup.** The app opens with an easy, warm, organized look, showing sample data (Cadence, glutes, shoulder, jumping, Adalimumab 250 mg monthly, Etoricoxib) and the one-time setup with no password (name, age, type of arthritis, injection dose and frequency, medicine names). Checks: none yet.
+- [x] **Part 1: Main view with sample data and setup.** The app opens with an easy, warm, organized look, showing sample data (Cadence, glutes, shoulder, jumping, Adalimumab 250 mg monthly, Etoricoxib) and the one-time setup with no password (name, age, type of arthritis, injection dose and frequency, medicine names). Checks: none yet.
 - [ ] **Part 2: Pain diary and weekly summary.** Record pain level (1 to 10), time, body part, and activity that makes pain worse, and save. See entries, weekly pain chart, average pain, highest-pain days, and top trigger activities. Checks: 1.
 - [ ] **Part 3: Injection reminders and medicine tracking.** Record medicine name, prescribed dose, and time taken. See the next injection date, days left, and a red message when an injection is due. Checks: 2.
 - [ ] **Part 4: Painkiller count and red warning.** Count painkillers taken since the last injection, show the number, and show a red warning message when more than 5 painkillers are taken. Checks: 3.
